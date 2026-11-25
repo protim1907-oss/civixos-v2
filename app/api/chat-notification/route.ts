@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import { createClient } from "@supabase/supabase-js";
+import { sendPushToUserIds } from "@/lib/push/expo";
 
 const transporter = nodemailer.createTransport({
   host: "smtp.gmail.com",
@@ -32,19 +33,29 @@ export async function POST(req: NextRequest) {
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("email, full_name")
+      .select("id, email, full_name")
       .ilike("full_name", recipientName)
       .single();
-
-    if (!profile?.email) {
-      // No email found — silently skip, don't fail the message send
-      return NextResponse.json({ skipped: true });
-    }
 
     const preview =
       messagePreview.length > 120
         ? messagePreview.slice(0, 120) + "..."
         : messagePreview;
+
+    // Push to the recipient's mobile devices (works even with no email on file).
+    let push = { sent: 0, devices: 0, errors: [] as string[] };
+    if (profile?.id) {
+      push = await sendPushToUserIds(supabase, [profile.id], {
+        title: `New message from ${senderName}`,
+        body: preview,
+        data: { type: "chat", from: senderName, url: `/chat/${encodeURIComponent(senderName)}` },
+      });
+    }
+
+    if (!profile?.email) {
+      // No email on file — push may still have gone out; don't fail the send.
+      return NextResponse.json({ skipped: "email", push });
+    }
 
     const html = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 580px; margin: 0 auto;">
@@ -83,7 +94,7 @@ export async function POST(req: NextRequest) {
       html,
     });
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, push });
   } catch (err) {
     console.error("Chat notification error:", err);
     // Don't surface this error to the client — the message already saved

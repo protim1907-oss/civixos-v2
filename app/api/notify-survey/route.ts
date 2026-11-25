@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import nodemailer from "nodemailer";
+import { sendPushToUserIds } from "@/lib/push/expo";
 
 export const runtime = "nodejs";
 
@@ -195,20 +196,30 @@ export async function POST(req: NextRequest) {
       .update({ notified_at: new Date().toISOString() })
       .eq("id", survey.id);
 
-  if (list.length === 0) {
-    await stampNotified(); // don't keep retrying an empty district
-    return NextResponse.json({
-      ok: true,
-      sent: 0,
-      reason: "no eligible recipients in district",
-      district: survey.district,
-    });
-  }
-
-  // --- Send via Gmail SMTP, one message per recipient -----------------------
-  const subject = `New survey for ${survey.district}: ${survey.title}`;
   const link = `${SITE_URL}/policy-pulse?survey=${encodeURIComponent(survey.id)}`;
 
+  // --- Push: notify every district citizen with a registered mobile device --
+  // Queried separately from the email list so mobile-only users (no email on
+  // file) still get notified.
+  let push = { sent: 0, devices: 0, errors: [] as string[] };
+  try {
+    const { data: pushCitizens } = await admin
+      .from("profiles")
+      .select("id")
+      .in("district", districtVariants(survey.district))
+      .eq("role", "citizen");
+    const ids = (pushCitizens || []).map((p: { id: string }) => p.id).filter(Boolean);
+    push = await sendPushToUserIds(admin, ids, {
+      title: `New survey · ${survey.district}`,
+      body: survey.title,
+      data: { type: "survey", surveyId: survey.id, url: `/policy-pulse?survey=${survey.id}` },
+    });
+  } catch (e) {
+    push.errors.push((e as Error)?.message || "push failed");
+  }
+
+  // --- Email via Gmail SMTP, one message per recipient ----------------------
+  const subject = `New survey for ${survey.district}: ${survey.title}`;
   let sent = 0;
   const errors: string[] = [];
   for (const r of list) {
@@ -232,13 +243,19 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Stamp only if at least one message went out, so a total failure can be retried.
-  if (sent > 0) await stampNotified();
+  // Stamp once anything was delivered, or when there was nobody to reach at all
+  // (email or push), so we neither double-send nor retry an empty district.
+  const nothingToReach = list.length === 0 && push.devices === 0;
+  if (sent > 0 || push.sent > 0 || nothingToReach) await stampNotified();
 
   return NextResponse.json({
-    ok: errors.length === 0,
-    sent,
-    total: list.length,
+    ok: errors.length === 0 && push.errors.length === 0,
+    email: { sent, total: list.length },
+    push: {
+      sent: push.sent,
+      devices: push.devices,
+      errors: push.errors.length ? push.errors.slice(0, 10) : undefined,
+    },
     district: survey.district,
     errors: errors.length ? errors.slice(0, 10) : undefined,
   });
