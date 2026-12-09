@@ -7,6 +7,8 @@ import { startPresence, subscribePresence, presenceKey } from "@/lib/supabase/pr
 import { markChatRead } from "@/lib/supabase/chat-notifications"
 import Sidebar from "@/components/layout/Sidebar"
 import { Video, Search, MessageSquare } from "lucide-react"
+import { usePlan } from "@/lib/billing/usePlan"
+import PremiumGate from "@/components/billing/PremiumGate"
 
 type Citizen = { name: string; district: string }
 
@@ -20,6 +22,10 @@ export default function ChatIndexPage() {
   const [loading, setLoading] = useState(true)
   const [myName, setMyName] = useState<string | null>(null)
   const [onlineKeys, setOnlineKeys] = useState<Set<string>>(new Set())
+
+  // Direct representative chat is a premium feature. The gate is dormant until
+  // NEXT_PUBLIC_BILLING_ENABLED=true, so current users keep access until launch.
+  const { loading: planLoading, allowed: planAllowed, billingEnabled } = usePlan()
 
   useEffect(() => {
     let mounted = true
@@ -96,6 +102,10 @@ export default function ChatIndexPage() {
       ).length,
     [citizens, myName, onlineKeys]
   )
+
+  if (billingEnabled && !planLoading && !planAllowed) {
+    return <PremiumGate feature="Direct representative chat" />
+  }
 
   return (
     <div className="min-h-screen bg-slate-100 lg:flex">

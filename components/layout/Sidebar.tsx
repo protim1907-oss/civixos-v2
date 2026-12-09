@@ -26,6 +26,7 @@ import {
   MessageCircle,
   Video,
   Bell,
+  Sparkles,
 } from "lucide-react";
 
 type BadgeColor = "red" | "green" | "blue" | "slate";
@@ -417,6 +418,11 @@ export default function Sidebar() {
       icon: Activity,
       badge: myActivityCount > 0 ? myActivityCount : null,
       badgeColor: "red" as const,
+    },
+    {
+      href: "/billing",
+      label: "Membership",
+      icon: Sparkles,
     },
     {
       href: "/donate",
