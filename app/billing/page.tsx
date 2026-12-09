@@ -17,13 +17,21 @@ import {
 const LIFETIME_PRICE = "$39";
 const SALES_EMAIL = process.env.NEXT_PUBLIC_SALES_EMAIL || "hello@civix250.ai";
 
+// Zeffy hosted-form URLs per paid tier (one Zeffy form each). Referenced by
+// literal name so Next.js can inline them for the client. After payment, the
+// hourly /api/zeffy-sync grants the plan by matching the payer's email.
+const ZEFFY_URLS: Record<"lifetime" | "official" | "pro", string | undefined> = {
+  lifetime: process.env.NEXT_PUBLIC_ZEFFY_LIFETIME_URL,
+  official: process.env.NEXT_PUBLIC_ZEFFY_OFFICIAL_URL,
+  pro: process.env.NEXT_PUBLIC_ZEFFY_PRO_URL,
+};
+
 type Plan = {
   tier: string;
   price: string;
   priceNote: string;
   forWho: string;
   unlocks: string[];
-  // checkout plan id, "free" (no checkout), or "enterprise" (contact sales)
   action: "free" | "lifetime" | "official" | "pro" | "enterprise";
   ctaLabel?: string;
   highlight?: boolean;
@@ -102,19 +110,18 @@ const ORG_PLANS: Plan[] = [
 function BillingContent() {
   const searchParams = useSearchParams();
   const [notice, setNotice] = useState("");
-  const [busyPlan, setBusyPlan] = useState<string | null>(null);
 
   useEffect(() => {
     if (searchParams.get("success") === "1") {
       setNotice(
-        "🎉 Payment received! Your upgrade is being activated — it usually appears within a minute."
+        "🎉 Thank you! Once your payment settles, your access is activated automatically (usually within the hour). Be sure you used your Civix250 account email at checkout."
       );
     } else if (searchParams.get("canceled") === "1") {
-      setNotice("Checkout was canceled. No charge was made — you can upgrade any time.");
+      setNotice("Checkout was canceled — no charge was made. You can upgrade any time.");
     }
   }, [searchParams]);
 
-  async function startCheckout(plan: Plan) {
+  function choose(plan: Plan) {
     if (plan.action === "free") return;
     if (plan.action === "enterprise") {
       window.location.href = `mailto:${SALES_EMAIL}?subject=${encodeURIComponent(
@@ -122,34 +129,13 @@ function BillingContent() {
       )}`;
       return;
     }
-
-    setNotice("");
-    setBusyPlan(plan.action);
-    try {
-      const res = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan: plan.action }),
-      });
-      const data = await res.json().catch(() => ({}));
-
-      if (res.status === 401) {
-        window.location.href = "/login?next=/billing";
-        return;
-      }
-      if (!res.ok || !data?.url) {
-        setNotice(
-          data?.error ||
-            "Secure checkout is being finalized — you'll be able to upgrade here shortly."
-        );
-        setBusyPlan(null);
-        return;
-      }
-      window.location.href = data.url;
-    } catch {
-      setNotice("Something went wrong starting checkout. Please try again.");
-      setBusyPlan(null);
+    const url = ZEFFY_URLS[plan.action];
+    if (!url) {
+      setNotice("Secure checkout is being finalized — you'll be able to upgrade here shortly.");
+      return;
     }
+    // Zeffy hosted form. Use your account email there so the sync can match you.
+    window.location.href = url;
   }
 
   return (
@@ -185,15 +171,14 @@ function BillingContent() {
             </div>
             <p className="mt-1 text-xs text-slate-500">Pay once. Yours forever.</p>
             <button
-              onClick={() => startCheckout(CITIZEN_PLANS[1])}
-              disabled={busyPlan === "lifetime"}
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60"
+              onClick={() => choose(CITIZEN_PLANS[1])}
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
             >
               <CreditCard className="h-4 w-4" />
-              {busyPlan === "lifetime" ? "Starting…" : `Get Lifetime Access — ${LIFETIME_PRICE}`}
+              Get Lifetime Access — {LIFETIME_PRICE}
             </button>
             <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-slate-400">
-              <Lock className="h-3 w-3" /> Secure checkout
+              <Lock className="h-3 w-3" /> Secure checkout via Zeffy · 0% fees
             </p>
           </div>
         </div>
@@ -210,8 +195,7 @@ function BillingContent() {
         title="For citizens"
         subtitle="Start free. Upgrade to Lifetime whenever you're ready."
         plans={CITIZEN_PLANS}
-        busyPlan={busyPlan}
-        onChoose={startCheckout}
+        onChoose={choose}
       />
 
       {/* Official / organization plans */}
@@ -220,8 +204,7 @@ function BillingContent() {
         subtitle="Reach constituents, run surveys, and measure sentiment at scale."
         icon={Building2}
         plans={ORG_PLANS}
-        busyPlan={busyPlan}
-        onChoose={startCheckout}
+        onChoose={choose}
       />
 
       {/* Reassurance */}
@@ -240,7 +223,7 @@ function BillingContent() {
           {
             icon: Lock,
             title: "Secure checkout",
-            body: "Payments are processed by Stripe. We never see or store your card.",
+            body: "Payments are processed by Zeffy (0% platform fees). We never see or store your card.",
           },
         ].map((item) => (
           <div key={item.title} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -267,14 +250,12 @@ function TierTable({
   subtitle,
   icon: Icon,
   plans,
-  busyPlan,
   onChoose,
 }: {
   title: string;
   subtitle: string;
   icon?: React.ComponentType<{ className?: string }>;
   plans: Plan[];
-  busyPlan: string | null;
   onChoose: (plan: Plan) => void;
 }) {
   return (
@@ -338,15 +319,14 @@ function TierTable({
                   ) : (
                     <button
                       onClick={() => onChoose(plan)}
-                      disabled={busyPlan === plan.action}
-                      className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
+                      className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
                     >
                       {plan.action === "enterprise" ? (
                         <Building2 className="h-4 w-4" />
                       ) : (
                         <CreditCard className="h-4 w-4" />
                       )}
-                      {busyPlan === plan.action ? "Starting…" : plan.ctaLabel}
+                      {plan.ctaLabel}
                     </button>
                   )}
                 </td>

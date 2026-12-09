@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { PAID_PLANS, ZEFFY_PLAN_MATCH_ENV, type PaidPlan } from "@/lib/billing/plans";
 
 // Zeffy donation sync. Zeffy's read-only REST API is pulled and new succeeded
 // payments are recorded into platform_donations. Use this instead of a webhook
@@ -66,6 +67,43 @@ function donorName(p: ZeffyPayment): string | null {
   return name || null;
 }
 
+// Grant membership plans from Zeffy payments. Each paid tier maps to a keyword
+// (ZEFFY_<TIER>_MATCH env) that appears in its Zeffy form's payment description;
+// the buyer's email is matched to a profile and that profile's plan is set.
+// Idempotent, and never downgrades a lifetime or enterprise account. Returns the
+// number of profiles updated. Does nothing if no tier keywords are configured.
+async function grantPlansFromPayments(succeeded: ZeffyPayment[]): Promise<number> {
+  const matchers: Array<{ plan: PaidPlan; keyword: string }> = [];
+  for (const plan of PAID_PLANS) {
+    const kw = process.env[ZEFFY_PLAN_MATCH_ENV[plan]]?.trim().toLowerCase();
+    if (kw) matchers.push({ plan, keyword: kw });
+  }
+  if (matchers.length === 0) return 0;
+
+  // email (lowercased) -> plan the payment paid for (latest payment wins).
+  const grants = new Map<string, PaidPlan>();
+  for (const p of succeeded) {
+    const email = p.buyer?.email?.trim().toLowerCase();
+    const desc = (p.description || "").toLowerCase();
+    if (!email || !desc) continue;
+    const hit = matchers.find((m) => desc.includes(m.keyword));
+    if (hit) grants.set(email, hit.plan);
+  }
+
+  let granted = 0;
+  for (const [email, plan] of grants) {
+    const { data, error } = await supabaseAdmin
+      .from("profiles")
+      .update({ plan, plan_status: "active", plan_updated_at: new Date().toISOString() })
+      .ilike("email", email) // case-insensitive exact match (no wildcards)
+      .neq("plan", "lifetime") // never downgrade a lifetime member
+      .neq("plan", "enterprise") // enterprise is managed manually
+      .select("id");
+    if (!error && data) granted += data.length;
+  }
+  return granted;
+}
+
 async function runSync() {
   const apiKey = process.env.ZEFFY_API_KEY;
   if (!apiKey) {
@@ -99,6 +137,9 @@ async function runSync() {
   }
 
   const succeeded = payments.filter((p) => p.status === "succeeded" && p.id);
+
+  // 1b) Grant membership plans from matching payments (idempotent).
+  const plansGranted = await grantPlansFromPayments(succeeded);
 
   // 2) Find which Zeffy payments are already recorded (dedupe by id in notes).
   const { data: existingRows, error: readErr } = await supabaseAdmin
@@ -143,6 +184,7 @@ async function runSync() {
       scanned: succeeded.length,
       inserted: 0,
       skipped: succeeded.length,
+      plansGranted,
     });
   }
 
@@ -157,6 +199,7 @@ async function runSync() {
     scanned: succeeded.length,
     inserted: newRows.length,
     skipped: succeeded.length - newRows.length,
+    plansGranted,
   });
 }
 

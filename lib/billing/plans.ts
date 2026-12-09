@@ -1,30 +1,22 @@
-// Central billing/plan definitions shared by the billing page, the checkout
-// API, the Stripe webhook, and feature-gating.
+// Central billing/plan definitions shared by the billing page, the Zeffy sync,
+// and feature-gating. Payments run through Zeffy hosted forms (one per paid
+// tier); the plan is granted server-side by /api/zeffy-sync matching the payer's
+// email + the form to a profile.
 
 export type PlanId = "free" | "lifetime" | "official" | "pro" | "enterprise";
 
-// Plans a user can self-purchase through Stripe Checkout. "enterprise" is sold
-// manually (contact sales) and "free" needs no checkout, so neither is here.
-export const CHECKOUTABLE_PLANS = ["lifetime", "official", "pro"] as const;
-export type CheckoutablePlan = (typeof CHECKOUTABLE_PLANS)[number];
+// Paid tiers that have a Zeffy form (Enterprise is sold manually; Free needs no
+// payment).
+export type PaidPlan = "lifetime" | "official" | "pro";
+export const PAID_PLANS: PaidPlan[] = ["lifetime", "official", "pro"];
 
-export function isCheckoutablePlan(value: string): value is CheckoutablePlan {
-  return (CHECKOUTABLE_PLANS as readonly string[]).includes(value);
-}
-
-// Stripe Checkout mode per plan: the citizen Lifetime pass is a one-time
-// payment; the official/org tiers are recurring subscriptions.
-export const PLAN_CHECKOUT_MODE: Record<CheckoutablePlan, "payment" | "subscription"> = {
-  lifetime: "payment",
-  official: "subscription",
-  pro: "subscription",
-};
-
-// Env var holding the Stripe Price ID for each checkoutable plan.
-export const PLAN_PRICE_ENV: Record<CheckoutablePlan, string> = {
-  lifetime: "STRIPE_PRICE_LIFETIME",
-  official: "STRIPE_PRICE_OFFICIAL",
-  pro: "STRIPE_PRICE_PRO",
+// Server-only: env var holding a keyword to match against a Zeffy payment's
+// description so the sync can tell which tier a gift paid for. e.g.
+// ZEFFY_LIFETIME_MATCH="Lifetime" when the Zeffy form is titled "… Lifetime …".
+export const ZEFFY_PLAN_MATCH_ENV: Record<PaidPlan, string> = {
+  lifetime: "ZEFFY_LIFETIME_MATCH",
+  official: "ZEFFY_OFFICIAL_MATCH",
+  pro: "ZEFFY_PRO_MATCH",
 };
 
 // Does a plan grant premium citizen features (direct rep chat, unlimited
@@ -34,9 +26,9 @@ export function hasPremium(plan: string | null | undefined): boolean {
 }
 
 // Master switch for enforcement. While false (default), the paywall is dormant
-// and every existing citizen keeps full access — so shipping billing does not
+// and every existing user keeps full access — so shipping billing does not
 // retroactively lock current users out. Flip NEXT_PUBLIC_BILLING_ENABLED=true
-// once Stripe is live and you're ready to enforce.
+// once the Zeffy forms are live and you're ready to enforce.
 export function isBillingEnabled(): boolean {
   return process.env.NEXT_PUBLIC_BILLING_ENABLED === "true";
 }
