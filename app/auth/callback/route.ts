@@ -31,7 +31,7 @@ export async function GET(request: Request) {
   if (finalUser && !searchParams.get("next")) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("role")
+      .select("role, district")
       .eq("id", finalUser.id)
       .maybeSingle();
 
@@ -39,6 +39,14 @@ export async function GET(request: Request) {
     if (role === "admin") return NextResponse.redirect(flag(`${origin}/admin`));
     if (role === "moderator") return NextResponse.redirect(flag(`${origin}/moderator`));
     if (role === "official") return NextResponse.redirect(flag(`${origin}/official-dashboard`));
+
+    // Google/OAuth sign-ups never collect an address, so a citizen can land here
+    // with no district. Gate them through district completion before the app —
+    // this both makes the feed/surveys/reps work and applies the state service-
+    // area check (via /api/resolve-district). Privileged roles are exempt above.
+    if (!profile?.district) {
+      return NextResponse.redirect(flag(`${origin}/complete-registration`));
+    }
   }
 
   return NextResponse.redirect(flag(`${origin}${next}`));
