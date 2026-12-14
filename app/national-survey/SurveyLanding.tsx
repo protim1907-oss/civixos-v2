@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 
 // Default campaign attribution for this landing page. Any utm_* (or fbclid)
@@ -54,7 +54,6 @@ const steps = [
 ];
 
 export default function SurveyLanding() {
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   // Merge defaults with any incoming utm_* / fbclid, then build the signup URL
@@ -70,23 +69,6 @@ export default function SurveyLanding() {
   }, [searchParams]);
 
   const loginHref = "/login";
-
-  // Whole-section click → register. Inner links call stopPropagation so an
-  // explicit button or "Log In" still goes exactly where it should.
-  const goSignup = () => router.push(signupHref);
-  const sectionClickProps = {
-    onClick: goSignup,
-    role: "link" as const,
-    tabIndex: 0,
-    onKeyDown: (e: React.KeyboardEvent) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        goSignup();
-      }
-    },
-    "aria-label": "Register for the National Congressional District Survey",
-  };
-  const stop = (e: React.MouseEvent) => e.stopPropagation();
 
   return (
     <>
@@ -104,19 +86,17 @@ export default function SurveyLanding() {
           background: linear-gradient(90deg,#b91c1c 0 34%,#e2e8f0 34% 42%,#1d4ed8 42% 100%);
         }
         .ns-gold { color: #f6c343; }
-        .ns-click { cursor: pointer; }
-        .ns-click:focus-visible { outline: 3px solid #f6c343; outline-offset: -3px; }
       `}</style>
 
-      <div {...sectionClickProps} className="ns ns-click min-h-screen bg-white text-slate-900">
-        {/* NAV — background is clickable too; the logo/Log In keep their own targets */}
+      <div className="ns min-h-screen bg-white text-slate-900">
+        {/* NAV */}
         <nav className="border-b border-slate-200 bg-white">
           <div className="mx-auto max-w-6xl px-5 h-16 flex items-center justify-between">
-            <Link href="/" onClick={stop} className="text-2xl font-black tracking-tight">
+            <Link href="/" className="text-2xl font-black tracking-tight">
               <span className="text-slate-900">Civix</span><span className="text-red-700">250</span>
             </Link>
             <div className="flex items-center gap-3">
-              <Link href={loginHref} onClick={stop} className="hidden sm:inline-flex items-center rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+              <Link href={loginHref} className="hidden sm:inline-flex items-center rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
                 Log In
               </Link>
               <Link href={signupHref} className="inline-flex items-center gap-2 rounded-full bg-red-700 px-5 py-2 text-sm font-bold text-white hover:bg-red-800 transition shadow-lg shadow-red-700/30">
@@ -140,10 +120,10 @@ export default function SurveyLanding() {
               views, and help shape the policy conversation.
             </p>
             <div className="mt-10 flex flex-wrap gap-4">
-              <Link href={signupHref} onClick={stop} className="inline-flex items-center gap-2 rounded-full bg-red-700 px-8 py-4 text-base font-bold text-white hover:bg-red-800 transition shadow-lg shadow-red-700/40">
+              <Link href={signupHref} className="inline-flex items-center gap-2 rounded-full bg-red-700 px-8 py-4 text-base font-bold text-white hover:bg-red-800 transition shadow-lg shadow-red-700/40">
                 Join. Register. Be Heard. <Arrow />
               </Link>
-              <Link href={loginHref} onClick={stop} className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-8 py-4 text-base font-bold text-white hover:bg-white/10 transition">
+              <Link href={loginHref} className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-8 py-4 text-base font-bold text-white hover:bg-white/10 transition">
                 Log In
               </Link>
             </div>
@@ -184,7 +164,7 @@ export default function SurveyLanding() {
               </p>
               <p className="mt-4 text-xl font-bold text-red-700">Your opinion matters.</p>
               <div className="mt-8">
-                <Link href={signupHref} onClick={stop} className="inline-flex items-center gap-2 rounded-full bg-blue-700 px-7 py-3.5 text-base font-bold text-white hover:bg-blue-800 transition shadow-lg shadow-blue-700/30">
+                <Link href={signupHref} className="inline-flex items-center gap-2 rounded-full bg-blue-700 px-7 py-3.5 text-base font-bold text-white hover:bg-blue-800 transition shadow-lg shadow-blue-700/30">
                   Take the Survey <Arrow />
                 </Link>
               </div>
@@ -232,20 +212,20 @@ export default function SurveyLanding() {
               Register in minutes, verify your congressional district, and add your voice to the national survey today.
             </p>
             <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
-              <Link href={signupHref} onClick={stop} className="inline-flex items-center justify-center gap-2 rounded-full bg-red-700 px-8 py-4 text-base font-bold text-white hover:bg-red-800 transition shadow-lg shadow-red-700/40">
+              <Link href={signupHref} className="inline-flex items-center justify-center gap-2 rounded-full bg-red-700 px-8 py-4 text-base font-bold text-white hover:bg-red-800 transition shadow-lg shadow-red-700/40">
                 Register Now <Arrow />
               </Link>
-              <Link href={loginHref} onClick={stop} className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-transparent px-8 py-4 text-base font-bold text-white hover:bg-white/10 transition">
+              <Link href={loginHref} className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-transparent px-8 py-4 text-base font-bold text-white hover:bg-white/10 transition">
                 Log In
               </Link>
             </div>
           </div>
         </section>
 
-        {/* FOOTER — background clickable too; logo/legal links keep their targets */}
+        {/* FOOTER */}
         <footer className="bg-slate-950 border-t border-slate-800 py-10 px-5 text-slate-400">
           <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
-            <Link href="/" onClick={stop} className="text-lg font-black tracking-tight">
+            <Link href="/" className="text-lg font-black tracking-tight">
               <span className="text-white">Civix</span><span className="text-red-500">250</span>
             </Link>
             <p className="text-xs text-slate-500 text-center">
@@ -253,8 +233,8 @@ export default function SurveyLanding() {
               used solely to confirm your congressional district.
             </p>
             <div className="flex gap-6 text-sm">
-              <Link href="/legal#privacy" onClick={stop} className="hover:text-white transition">Privacy</Link>
-              <Link href="/legal#terms" onClick={stop} className="hover:text-white transition">Terms</Link>
+              <Link href="/legal#privacy" className="hover:text-white transition">Privacy</Link>
+              <Link href="/legal#terms" className="hover:text-white transition">Terms</Link>
             </div>
           </div>
         </footer>
