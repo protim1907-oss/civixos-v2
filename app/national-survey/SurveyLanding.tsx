@@ -108,15 +108,15 @@ export default function SurveyLanding() {
         .ns-click:focus-visible { outline: 3px solid #f6c343; outline-offset: -3px; }
       `}</style>
 
-      <div className="ns min-h-screen bg-white text-slate-900">
-        {/* NAV (not part of the clickable ad area) */}
+      <div {...sectionClickProps} className="ns ns-click min-h-screen bg-white text-slate-900">
+        {/* NAV — background is clickable too; the logo/Log In keep their own targets */}
         <nav className="border-b border-slate-200 bg-white">
           <div className="mx-auto max-w-6xl px-5 h-16 flex items-center justify-between">
-            <Link href="/" className="text-2xl font-black tracking-tight">
+            <Link href="/" onClick={stop} className="text-2xl font-black tracking-tight">
               <span className="text-slate-900">Civix</span><span className="text-red-700">250</span>
             </Link>
             <div className="flex items-center gap-3">
-              <Link href={loginHref} className="hidden sm:inline-flex items-center rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+              <Link href={loginHref} onClick={stop} className="hidden sm:inline-flex items-center rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
                 Log In
               </Link>
               <Link href={signupHref} className="inline-flex items-center gap-2 rounded-full bg-red-700 px-5 py-2 text-sm font-bold text-white hover:bg-red-800 transition shadow-lg shadow-red-700/30">
@@ -126,8 +126,8 @@ export default function SurveyLanding() {
           </div>
         </nav>
 
-        {/* HERO — whole block clickable */}
-        <section {...sectionClickProps} className="ns-hero ns-click text-white">
+        {/* HERO */}
+        <section className="ns-hero text-white">
           <div className="mx-auto max-w-6xl px-5 py-20 md:py-28">
             <p className="text-sm font-extrabold uppercase tracking-[0.16em] text-red-400">
               The National Congressional District Survey Program
@@ -167,8 +167,8 @@ export default function SurveyLanding() {
           <div className="ns-stripe" />
         </section>
 
-        {/* FEATURED SURVEY TOPIC — whole block clickable */}
-        <section {...sectionClickProps} className="ns-click py-20 md:py-24 px-5 bg-slate-50 border-b border-slate-200">
+        {/* FEATURED SURVEY TOPIC */}
+        <section className="py-20 md:py-24 px-5 bg-slate-50 border-b border-slate-200">
           <div className="mx-auto max-w-4xl">
             <div className="inline-flex items-center gap-2 rounded-full bg-red-700 px-4 py-1.5 text-xs font-extrabold uppercase tracking-widest text-white">
               Survey Topic
@@ -192,8 +192,8 @@ export default function SurveyLanding() {
           </div>
         </section>
 
-        {/* HOW IT WORKS — whole block clickable */}
-        <section {...sectionClickProps} className="ns-click py-20 md:py-24 px-5">
+        {/* HOW IT WORKS */}
+        <section className="py-20 md:py-24 px-5">
           <div className="mx-auto max-w-6xl">
             <div className="max-w-2xl">
               <p className="text-sm font-bold uppercase tracking-widest text-blue-700 mb-3">How it works</p>
@@ -221,8 +221,8 @@ export default function SurveyLanding() {
           </div>
         </section>
 
-        {/* CTA — whole block clickable */}
-        <section {...sectionClickProps} className="ns-click bg-slate-950 text-white px-5 py-20 md:py-24">
+        {/* CTA */}
+        <section className="bg-slate-950 text-white px-5 py-20 md:py-24">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-sm font-bold uppercase tracking-widest text-red-400 mb-4">A more informed citizenry · A stronger democracy</p>
             <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight">
@@ -242,10 +242,10 @@ export default function SurveyLanding() {
           </div>
         </section>
 
-        {/* FOOTER (not part of the clickable ad area) */}
+        {/* FOOTER — background clickable too; logo/legal links keep their targets */}
         <footer className="bg-slate-950 border-t border-slate-800 py-10 px-5 text-slate-400">
           <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
-            <Link href="/" className="text-lg font-black tracking-tight">
+            <Link href="/" onClick={stop} className="text-lg font-black tracking-tight">
               <span className="text-white">Civix</span><span className="text-red-500">250</span>
             </Link>
             <p className="text-xs text-slate-500 text-center">
@@ -253,8 +253,8 @@ export default function SurveyLanding() {
               used solely to confirm your congressional district.
             </p>
             <div className="flex gap-6 text-sm">
-              <Link href="/legal#privacy" className="hover:text-white transition">Privacy</Link>
-              <Link href="/legal#terms" className="hover:text-white transition">Terms</Link>
+              <Link href="/legal#privacy" onClick={stop} className="hover:text-white transition">Privacy</Link>
+              <Link href="/legal#terms" onClick={stop} className="hover:text-white transition">Terms</Link>
             </div>
           </div>
         </footer>
