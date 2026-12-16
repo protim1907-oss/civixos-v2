@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 
-// Click destination for the ad. Carries UTMs; the landing page forwards them
-// through to /signup for conversion attribution.
+// Click destination for the ad → the campaign landing page. Carries Facebook
+// UTMs; the landing page forwards them through to /signup for conversion
+// attribution, so the whole funnel reports as the Facebook campaign.
 const AD_HREF =
-  "https://www.civix250.ai/national-survey?utm_source=display&utm_medium=banner&utm_campaign=national_survey&utm_content=clickable_ad";
+  "https://www.civix250.ai/national-survey?utm_source=facebook&utm_medium=paid_social&utm_campaign=national_survey&utm_content=clickable_ad";
 const AD_IMG = "/ads/national-survey.webp";
 
 const title = "Your District. Your Voice. Your America. — Civix250";
