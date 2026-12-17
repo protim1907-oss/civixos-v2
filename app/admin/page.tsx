@@ -52,6 +52,7 @@ type ProfileRow = {
   role: string | null;
   district: string | null;
   signup_source?: string | null;
+  created_at?: string | null;
 };
 
 // Acquisition-source badge for the User Management table. Shows the Facebook or
@@ -470,7 +471,7 @@ export default function AdminDashboardPage() {
   async function loadProfiles() {
     const primary = await supabase
       .from("profiles")
-      .select("id, full_name, email, role, district, signup_source")
+      .select("id, full_name, email, role, district, signup_source, created_at")
       .order("full_name", { ascending: true });
 
     let rows = (primary.data ?? null) as ProfileRow[] | null;
@@ -480,7 +481,7 @@ export default function AdminDashboardPage() {
     if (primary.error) {
       const fallback = await supabase
         .from("profiles")
-        .select("id, full_name, email, role, district")
+        .select("id, full_name, email, role, district, created_at")
         .order("full_name", { ascending: true });
       if (fallback.error) return;
       rows = (fallback.data ?? []).map((p) => ({
@@ -2854,6 +2855,7 @@ export default function AdminDashboardPage() {
                     <th className="px-6 py-4 font-semibold">Email</th>
                     <th className="px-6 py-4 font-semibold">District</th>
                     <th className="px-6 py-4 font-semibold">Role</th>
+                    <th className="px-6 py-4 font-semibold">Date Joined</th>
                     <th className="px-6 py-4 font-semibold">Actions</th>
                   </tr>
                 </thead>
@@ -2861,7 +2863,7 @@ export default function AdminDashboardPage() {
                   {filteredUsers.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={5}
+                        colSpan={6}
                         className="px-6 py-10 text-center text-slate-500"
                       >
                         No users found.
@@ -2898,6 +2900,15 @@ export default function AdminDashboardPage() {
                           >
                             {profile.role || "citizen"}
                           </span>
+                        </td>
+
+                        <td className="px-6 py-4 text-slate-600 whitespace-nowrap">
+                          {profile.created_at
+                            ? new Date(profile.created_at).toLocaleDateString(
+                                undefined,
+                                { year: "numeric", month: "short", day: "numeric" }
+                              )
+                            : "—"}
                         </td>
 
                         <td className="px-6 py-4">
