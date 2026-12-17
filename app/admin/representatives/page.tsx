@@ -28,6 +28,7 @@ type RepRow = {
   phone: string | null;
   image_url: string | null;
   x_handle: string | null;
+  facebook: string | null;
   is_active: boolean;
 };
 
@@ -38,6 +39,25 @@ function XLogo({ className }: { className?: string }) {
       <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
     </svg>
   );
+}
+
+// Facebook "f" logo.
+function FacebookLogo({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" className={className}>
+      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+    </svg>
+  );
+}
+
+// Normalize a stored Facebook value (strip any URL prefix / trailing slash) to
+// a bare page slug.
+function fbSlug(value: string) {
+  return value
+    .trim()
+    .replace(/^https?:\/\/(www\.)?facebook\.com\//i, "")
+    .replace(/^@+/, "")
+    .replace(/\/+$/, "");
 }
 
 // Normalize a stored handle (with or without "@") to a bare screen name.
@@ -110,7 +130,7 @@ export default function AdminRepresentativesPage() {
         const { data, error: repError } = await supabase
           .from("district_representatives")
           .select(
-            "id, district_code, state, district_number, name, title, office_label, party, website, contact_url, phone, image_url, x_handle, is_active"
+            "id, district_code, state, district_number, name, title, office_label, party, website, contact_url, phone, image_url, x_handle, facebook, is_active"
           )
           .eq("is_active", true)
           .order("state", { ascending: true })
@@ -385,6 +405,18 @@ export default function AdminRepresentativesPage() {
                                 >
                                   <XLogo className="h-3.5 w-3.5" />
                                   @{xScreenName(r.x_handle)}
+                                </a>
+                              ) : null}
+                              {r.facebook && !vacant ? (
+                                <a
+                                  href={`https://facebook.com/${fbSlug(r.facebook)}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                                  title={`${fbSlug(r.facebook)} on Facebook`}
+                                >
+                                  <FacebookLogo className="h-3.5 w-3.5 text-[#1877F2]" />
+                                  Facebook
                                 </a>
                               ) : null}
                             </div>
