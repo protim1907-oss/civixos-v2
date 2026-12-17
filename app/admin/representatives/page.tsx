@@ -27,8 +27,23 @@ type RepRow = {
   contact_url: string | null;
   phone: string | null;
   image_url: string | null;
+  x_handle: string | null;
   is_active: boolean;
 };
+
+// Official X (formerly Twitter) logo — lucide has no up-to-date mark.
+function XLogo({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" className={className}>
+      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+    </svg>
+  );
+}
+
+// Normalize a stored handle (with or without "@") to a bare screen name.
+function xScreenName(handle: string) {
+  return handle.trim().replace(/^@+/, "");
+}
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -95,7 +110,7 @@ export default function AdminRepresentativesPage() {
         const { data, error: repError } = await supabase
           .from("district_representatives")
           .select(
-            "id, district_code, state, district_number, name, title, office_label, party, website, contact_url, phone, image_url, is_active"
+            "id, district_code, state, district_number, name, title, office_label, party, website, contact_url, phone, image_url, x_handle, is_active"
           )
           .eq("is_active", true)
           .order("state", { ascending: true })
@@ -358,6 +373,18 @@ export default function AdminRepresentativesPage() {
                                 >
                                   <Phone className="h-3.5 w-3.5" />
                                   {r.phone}
+                                </a>
+                              ) : null}
+                              {r.x_handle && !vacant ? (
+                                <a
+                                  href={`https://x.com/${xScreenName(r.x_handle)}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                                  title={`@${xScreenName(r.x_handle)} on X`}
+                                >
+                                  <XLogo className="h-3.5 w-3.5" />
+                                  @{xScreenName(r.x_handle)}
                                 </a>
                               ) : null}
                             </div>
