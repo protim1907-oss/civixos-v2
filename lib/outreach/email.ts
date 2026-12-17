@@ -46,6 +46,29 @@ function getSmtp(): nodemailer.Transporter | null {
   return smtpTransport;
 }
 
+// Bump campaigns send from the bumppaid.com Google Workspace mailbox via Gmail
+// SMTP (app password in BUMP_SMTP_PASS), independent of the BidSpro Zoho
+// transport above. Used whenever a campaign's from_email is @bumppaid.com.
+let bumpSmtpTransport: nodemailer.Transporter | null = null;
+function isBumpSender(fromEmail: string): boolean {
+  return /@bumppaid\.com$/i.test(fromEmail.trim());
+}
+function getBumpSmtp(fromEmail: string): nodemailer.Transporter | null {
+  if (!process.env.BUMP_SMTP_PASS) return null;
+  if (!bumpSmtpTransport) {
+    bumpSmtpTransport = nodemailer.createTransport({
+      host: process.env.BUMP_SMTP_HOST || "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      auth: {
+        user: process.env.BUMP_SMTP_USER || fromEmail,
+        pass: process.env.BUMP_SMTP_PASS.replace(/\s+/g, ""),
+      },
+    });
+  }
+  return bumpSmtpTransport;
+}
+
 const UNSUB_SECRET =
   process.env.OUTREACH_UNSUB_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "dev-secret";
 
@@ -171,7 +194,14 @@ export async function sendCampaignEmail(params: {
 }): Promise<SendResult> {
   const { campaign, to, subject, bodyText, inReplyTo } = params;
 
-  const transport = activeTransport();
+  const bumpSender = isBumpSender(campaign.from_email);
+  if (bumpSender && !process.env.BUMP_SMTP_PASS) {
+    return {
+      ok: false,
+      error: "BUMP_SMTP_PASS is not set: bumppaid.com campaigns send via Gmail SMTP.",
+    };
+  }
+  const transport = bumpSender ? "smtp" : activeTransport();
   if (transport === "none") {
     return {
       ok: false,
@@ -214,7 +244,7 @@ export async function sendCampaignEmail(params: {
     }
 
     // SMTP (nodemailer)
-    const smtp = getSmtp();
+    const smtp = bumpSender ? getBumpSmtp(campaign.from_email) : getSmtp();
     if (!smtp) return { ok: false, error: "SMTP is not configured." };
     const info = await smtp.sendMail({
       from,
