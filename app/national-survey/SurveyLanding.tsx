@@ -68,8 +68,6 @@ export default function SurveyLanding() {
     return qs ? `/signup?${qs}` : "/signup";
   }, [searchParams]);
 
-  const loginHref = "/login";
-
   return (
     <>
       <style>{`
@@ -96,9 +94,6 @@ export default function SurveyLanding() {
               <span className="text-slate-900">Civix</span><span className="text-red-700">250</span>
             </Link>
             <div className="flex items-center gap-3">
-              <Link href={loginHref} className="hidden sm:inline-flex items-center rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
-                Log In
-              </Link>
               <Link href={signupHref} className="inline-flex items-center gap-2 rounded-full bg-red-700 px-5 py-2 text-sm font-bold text-white hover:bg-red-800 transition shadow-lg shadow-red-700/30">
                 Register <Arrow />
               </Link>
@@ -122,9 +117,6 @@ export default function SurveyLanding() {
             <div className="mt-10 flex flex-wrap gap-4">
               <Link href={signupHref} className="inline-flex items-center gap-2 rounded-full bg-red-700 px-8 py-4 text-base font-bold text-white hover:bg-red-800 transition shadow-lg shadow-red-700/40">
                 Join. Register. Be Heard. <Arrow />
-              </Link>
-              <Link href={loginHref} className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-8 py-4 text-base font-bold text-white hover:bg-white/10 transition">
-                Log In
               </Link>
             </div>
             <p className="mt-6 text-sm text-slate-400">
@@ -214,9 +206,6 @@ export default function SurveyLanding() {
             <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
               <Link href={signupHref} className="inline-flex items-center justify-center gap-2 rounded-full bg-red-700 px-8 py-4 text-base font-bold text-white hover:bg-red-800 transition shadow-lg shadow-red-700/40">
                 Register Now <Arrow />
-              </Link>
-              <Link href={loginHref} className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-transparent px-8 py-4 text-base font-bold text-white hover:bg-white/10 transition">
-                Log In
               </Link>
             </div>
           </div>
