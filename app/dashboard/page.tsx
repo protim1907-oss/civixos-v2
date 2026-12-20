@@ -462,6 +462,17 @@ export default function DashboardPage() {
       setCurrentDistrict(resolvedDistrict);
       setCurrentUserId(user.id);
 
+      // Google/OAuth citizens arrive without an address, so they can reach the
+      // dashboard with no district. Send them to finish district completion
+      // (the callback handles the sign-in moment; this covers direct visits and
+      // sessions that never completed it). Privileged roles are exempt.
+      if ((typedProfile?.role ?? "citizen") === "citizen" && !resolvedDistrict) {
+        setRedirecting(true);
+        setDashboardReady(true);
+        router.replace("/complete-registration");
+        return;
+      }
+
       await loadMyActivity(user.id);
 
       if (!resolvedDistrict) {
