@@ -26,6 +26,7 @@ import {
   MessageCircle,
   Video,
   Bell,
+  Tag,
 } from "lucide-react";
 
 type BadgeColor = "red" | "green" | "blue" | "slate";
@@ -349,6 +350,11 @@ export default function Sidebar() {
       href: "/create-post",
       label: "Create Post",
       icon: MessageSquareText,
+    },
+    {
+      href: "/pricing",
+      label: "Pricing",
+      icon: Tag,
     },
     {
       href: "/policy-pulse",
